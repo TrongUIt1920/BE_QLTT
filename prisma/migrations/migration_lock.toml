@@ -1,0 +1,2 @@
+# Prisma 7.8 uses "mssql" in the migration lock and "sqlserver" in schema.prisma.
+provider = "mssql"

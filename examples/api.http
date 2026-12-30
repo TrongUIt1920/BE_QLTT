@@ -1,0 +1,36 @@
+@baseUrl = http://localhost:3000
+@token = paste-output-of-npm-run-auth-token-here
+@taskId = paste-created-task-id-here
+
+### Liveness
+GET {{baseUrl}}/health/live
+
+### My profile (automatically provisioned from a verified identity)
+GET {{baseUrl}}/api/v1/users/me
+Authorization: Bearer {{token}}
+
+### Create a task
+POST {{baseUrl}}/api/v1/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"title":"Build the next module","description":"Follow docs/adding-a-module.md"}
+
+### List owned tasks
+GET {{baseUrl}}/api/v1/tasks?limit=20&status=TODO
+Authorization: Bearer {{token}}
+
+### Read an owned task
+GET {{baseUrl}}/api/v1/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+
+### Optimistic update (stale version returns 409)
+PATCH {{baseUrl}}/api/v1/tasks/{{taskId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"expectedVersion":1,"status":"DONE","description":null}
+
+### Delete an owned task (empty 204 response)
+DELETE {{baseUrl}}/api/v1/tasks/{{taskId}}
+Authorization: Bearer {{token}}

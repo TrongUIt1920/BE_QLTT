@@ -1,0 +1,7 @@
+scan:
+  skip-dirs:
+    - node_modules
+    - src/generated
+    - dist
+    - .local
+    - coverage

@@ -1,0 +1,59 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: 'Y'
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: '${SMOKE_DB_PASSWORD:?Set SMOKE_DB_PASSWORD}'
+    ports: ['127.0.0.1::1433']
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q "SELECT 1"'
+      interval: 2s
+      timeout: 5s
+      retries: 60
+  issuer:
+    build:
+      context: ../fixtures
+      dockerfile_inline: |
+        FROM node:24.22.1-bookworm-slim
+        COPY issuer.mjs /issuer.mjs
+    command: ['node', '/issuer.mjs']
+    ports: ['127.0.0.1::8081']
+    user: node
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8081/jwks').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+  migrate:
+    build:
+      context: ../..
+      target: migration
+    environment:
+      DATABASE_URL: 'sqlserver://db:1433;database=app_test;user=sa;password=${SMOKE_DB_PASSWORD:?Set SMOKE_DB_PASSWORD};encrypt=true;trustServerCertificate=true'
+  api:
+    build:
+      context: ../..
+      target: runtime
+    environment:
+      NODE_ENV: test
+      HOST: 0.0.0.0
+      PORT: 3000
+      LOG_LEVEL: info
+      DATABASE_URL: 'sqlserver://db:1433;database=app_test;user=sa;password=${SMOKE_DB_PASSWORD:?Set SMOKE_DB_PASSWORD};encrypt=true;trustServerCertificate=true'
+      AUTH_ISSUER: http://issuer:8081
+      AUTH_AUDIENCE: backend-api
+      AUTH_JWKS_URL: http://issuer:8081/jwks
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      DOCS_ENABLED: 'false'
+    ports: ['127.0.0.1::3000']
+    stop_grace_period: 25s
