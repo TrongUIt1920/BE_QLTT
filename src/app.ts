@@ -1,3 +1,7 @@
+import {openApiDocument} from './platform/http/openapi.js';
+import type {OpenAPIV3} from 'openapi-types';
+import { registerLibrary } from './modules/library/index.js';
+import type { PrismaClient } from './generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
 import Fastify, { type FastifyServerOptions } from 'fastify';
 import cors from '@fastify/cors';
@@ -24,6 +28,7 @@ export interface AppDependencies {
   users: UserService;
   tasks: TaskService;
   database: {
+    client?: PrismaClient;
     probe(): Promise<void>;
     close(): Promise<void>;
     poolStats?: () => { total: number; idle: number; waiting: number };
@@ -90,21 +95,22 @@ export async function buildApp(deps: AppDependencies) {
       origin: config.corsOrigins,
       credentials: false,
       methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-      exposedHeaders: ['location', 'x-request-id', 'retry-after'],
+      exposedHeaders: ['location', 'content-disposition', 'x-request-id', 'retry-after'],
       maxAge: 600,
     });
     // Must be registered before routes, including when the development UI is disabled.
     // https://github.com/fastify/fastify-swagger#usage
     await app.register(swagger, {
+      transformObject: input=>openApiDocument(input.openapi as OpenAPIV3.Document),
       openapi: {
         openapi: '3.0.3',
         info: {
-          title: 'Backend API',
+          title: 'IE103 · Quản lý thư viện',
           version: '1.0.0',
-          description: 'Owner-scoped Tasks reference API. PATCH requires expectedVersion.',
+          description: 'Thư viện dùng libraryToken từ /api/v1/auth/login. API mẫu Users và Tasks dùng JWT riêng.',
         },
         components: {
-          securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+          securitySchemes: { libraryToken:{type:'http',scheme:'bearer',description:'accessToken từ POST /api/v1/auth/login'},bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
         },
       },
     });
@@ -112,6 +118,7 @@ export async function buildApp(deps: AppDependencies) {
     registerMetrics(app, config, deps.database.poolStats);
     if (config.docsEnabled)
       app.get('/documentation/json', { schema: { hide: true } }, async () => app.swagger());
+    await app.register(async (api)=>registerLibrary(api,deps.database.client),{prefix:'/api/v1'});
     await app.register(
       async (api) => {
         api.addHook('onRequest', async (request) => {

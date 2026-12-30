@@ -1,6 +1,8 @@
 import { parseEnv } from '../../src/config/env.js';
 export const validEnv = {
   NODE_ENV: 'test',
+  LIBRARY_ADMIN_PASSWORD: 'TestOnlyAdmin789',
+  LIBRARY_STAFF_PASSWORD: 'TestOnlyStaff789',
   PORT: '3000',
   LOG_LEVEL: 'silent',
   DATABASE_URL:

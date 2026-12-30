@@ -24,7 +24,7 @@ beforeAll(async () => {
   const repos = createRepositories(db.client);
   app = await buildApp({
     config,
-    database: { probe: () => db.probe(), close: async () => {} },
+    database: { client:db.client,probe: () => db.probe(), close: async () => {} },
     auth: testAuthenticator(),
     tasks: createTaskService(repos.tasks, createUnitOfWork(db.client)),
     users: createUserService(repos.users),
@@ -214,12 +214,12 @@ describe('real SQL Server invariants and API', () => {
     expect(await db.client.task.count()).toBe(1);
     const book = await db.client.sach.findUniqueOrThrow({
       where: { maSach: 'S001' },
-      include: { tacGia: true, theLoai: true },
+      include: { tacGia: true, theLoai: {include: {theLoai:true}} },
     });
     expect(book).toMatchObject({
       tenSach: 'Mắt biếc',
       tacGia: { tenTacGia: 'Nguyễn Nhật Ánh' },
-      theLoai: { tenTheLoai: 'Văn học Việt Nam' },
+      theLoai: [{theLoai: { tenTheLoai: 'Văn học Việt Nam' }}],
     });
     expect(await db.client.chiTietPhieuMuon.count()).toBe(20);
     await db.probe();

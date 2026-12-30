@@ -47,7 +47,8 @@ INSERT INTO [dbo].TACGIA (MATG, TENTG) VALUES
 ('TG11', N'Arthur Conan Doyle'),
 ('TG12', N'Thạch Lam');
 
-INSERT INTO [dbo].SACH (MASACH, TENSACH, MATL, MATG, NXB, NAMXB, GIA) VALUES
+DECLARE @books TABLE (MASACH CHAR(4), TENSACH NVARCHAR(100), MATL CHAR(4), MATG CHAR(4), NXB NVARCHAR(50), NAMXB INT, GIA DECIMAL(12,0));
+INSERT INTO @books VALUES
 ('S001', N'Mắt biếc',                        'TL01', 'TG01', N'NXB Trẻ',               2019, 110000),
 ('S002', N'Cho tôi xin một vé đi tuổi thơ',  'TL06', 'TG01', N'NXB Trẻ',               2018,  80000),
 ('S003', N'Chí Phèo',                        'TL01', 'TG02', N'NXB Văn học',           2017,  65000),
@@ -60,6 +61,12 @@ INSERT INTO [dbo].SACH (MASACH, TENSACH, MATL, MATG, NXB, NAMXB, GIA) VALUES
 ('S010', N'Rừng Na Uy',                      'TL02', 'TG09', N'NXB Hội Nhà văn',       2019, 150000),
 ('S011', N'Clean Code',                      'TL05', 'TG10', N'Prentice Hall',         2008, 450000),
 ('S012', N'Sherlock Holmes toàn tập',        'TL07', 'TG11', N'NXB Văn học',           2018, 320000);
+
+INSERT INTO dbo.NXB (TENNXB)
+SELECT DISTINCT NXB FROM @books b WHERE NOT EXISTS (SELECT 1 FROM dbo.NXB WHERE TENNXB=b.NXB);
+INSERT INTO dbo.SACH (MASACH, TENSACH, MATG, MANXB, NAMXB, GIA)
+SELECT b.MASACH,b.TENSACH,b.MATG,n.MANXB,b.NAMXB,b.GIA FROM @books b JOIN dbo.NXB n ON n.TENNXB=b.NXB;
+INSERT INTO dbo.SACH_THELOAI (MASACH,MATL) SELECT MASACH,MATL FROM @books;
 
 -- S012 chưa nhập cuốn nào; C007 hư, C005 mất
 INSERT INTO [dbo].CUONSACH (MACUON, MASACH, TINHTRANG) VALUES
@@ -99,17 +106,17 @@ INSERT INTO [dbo].DOCGIA (MADG, HOTEN, GIOITINH, NGSINH, DCHI, SODT, NGDK) VALUE
 ('DG011', N'Cao Đức Anh',       N'Nam', '2000-02-28', N'Phú Nhuận, TP.HCM',   '0900000011', '2026-11-25'),
 ('DG012', N'Mai Bảo Châu',      N'Nữ',  '2006-05-06', NULL,                   '0900000012', '2026-12-20');
 
-INSERT INTO [dbo].NHANVIEN (MANV, HOTEN, GIOITINH, SODT, NGVL) VALUES
-('NV01', N'Nguyễn Thị Lan',     N'Nữ',  '0910000001', '2020-03-01'),
-('NV02', N'Trần Văn Hùng',      N'Nam', '0910000002', '2021-06-15'),
-('NV03', N'Lê Hoàng Phúc',      N'Nam', '0910000003', '2022-01-10'),
-('NV04', N'Đinh Thị Hoa',       N'Nữ',  '0910000004', '2022-09-05'),
-('NV05', N'Vũ Quốc Việt',       N'Nam', '0910000005', '2023-02-20'),
-('NV06', N'Tạ Kim Ngân',        N'Nữ',  '0910000006', '2023-08-01'),
-('NV07', N'Hồ Tấn Tài',         N'Nam', '0910000007', '2024-04-12'),
-('NV08', N'Dương Mỹ Duyên',     N'Nữ',  '0910000008', '2025-01-06'),
-('NV09', N'Châu Minh Nhật',     N'Nam', '0910000009', '2025-10-13'),
-('NV10', N'Lâm Tuyết Nhi',      N'Nữ',  '0910000010', '2026-12-01');
+INSERT INTO [dbo].NHANVIEN (MANV, HOTEN, GIOITINH, SODT, NGVL, TENDANGNHAP, [ROLE]) VALUES
+('NV01', N'Nguyễn Thị Lan',     N'Nữ',  '0910000001', '2020-03-01', 'admin', 'ADMIN'),
+('NV02', N'Trần Văn Hùng',      N'Nam', '0910000002', '2021-06-15', 'nhanvien', 'NHANVIEN'),
+('NV03', N'Lê Hoàng Phúc',      N'Nam', '0910000003', '2022-01-10', 'nv03', 'NHANVIEN'),
+('NV04', N'Đinh Thị Hoa',       N'Nữ',  '0910000004', '2022-09-05', 'nv04', 'NHANVIEN'),
+('NV05', N'Vũ Quốc Việt',       N'Nam', '0910000005', '2023-02-20', 'nv05', 'NHANVIEN'),
+('NV06', N'Tạ Kim Ngân',        N'Nữ',  '0910000006', '2023-08-01', 'nv06', 'NHANVIEN'),
+('NV07', N'Hồ Tấn Tài',         N'Nam', '0910000007', '2024-04-12', 'nv07', 'NHANVIEN'),
+('NV08', N'Dương Mỹ Duyên',     N'Nữ',  '0910000008', '2025-01-06', 'nv08', 'NHANVIEN'),
+('NV09', N'Châu Minh Nhật',     N'Nam', '0910000009', '2025-10-13', 'nv09', 'NHANVIEN'),
+('NV10', N'Lâm Tuyết Nhi',      N'Nữ',  '0910000010', '2026-12-01', 'nv10', 'NHANVIEN');
 
 -- Có ca 2 người trực (sáng 21/12), có người trực 2 ca trong ngày (NV02 ngày 26/12)
 INSERT INTO [dbo].LICHTRUC (MANV, NGTRUC, CA) VALUES

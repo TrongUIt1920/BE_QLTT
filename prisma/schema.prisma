@@ -54,15 +54,49 @@ model LichTruc {
 }
 
 model NhanVien {
-  maNhanVien  String      @id(map: "PK_NHANVIEN") @map("MANV") @db.Char(4)
-  hoTen       String      @map("HOTEN") @db.NVarChar(50)
-  gioiTinh    String      @map("GIOITINH") @db.NVarChar(5)
-  soDienThoai String      @map("SODT") @db.VarChar(10)
-  ngayVaoLam  DateTime    @map("NGVL") @db.Date
+  maNhanVien  String         @id(map: "PK_NHANVIEN") @map("MANV") @db.Char(4)
+  hoTen       String         @map("HOTEN") @db.NVarChar(50)
+  gioiTinh    String         @map("GIOITINH") @db.NVarChar(5)
+  soDienThoai String         @map("SODT") @db.VarChar(10)
+  ngayVaoLam  DateTime       @map("NGVL") @db.Date
+  tenDangNhap String         @unique(map: "UQ_NHANVIEN_TENDANGNHAP") @map("TENDANGNHAP") @db.NVarChar(50)
+  matKhau     String?        @map("MATKHAU") @db.VarChar(200)
+  role        String         @default("NHANVIEN") @map("ROLE") @db.VarChar(10)
+  sessions    StaffSession[]
   lichTruc    LichTruc[]
   phieuMuon   PhieuMuon[]
 
   @@map("NHANVIEN")
+}
+
+model StaffSession {
+  tokenHash String   @id @db.Char(64)
+  staffId   String   @db.Char(4)
+  expiresAt DateTime @db.DateTime2
+  staff     NhanVien @relation(fields: [staffId], references: [maNhanVien], onDelete: Cascade)
+
+  @@index([staffId])
+  @@index([expiresAt])
+  @@map("staff_sessions")
+}
+
+model NhaXuatBan {
+  maNxb  Int    @id(map: "PK_NXB") @default(autoincrement()) @map("MANXB")
+  tenNxb String @unique(map: "UQ_NXB_TENNXB") @map("TENNXB") @db.NVarChar(50)
+  sach   Sach[]
+
+  @@map("NXB")
+}
+
+model SachTheLoai {
+  maTheLoai String  @map("MATL") @db.Char(4)
+  maSach    String  @map("MASACH") @db.Char(4)
+  sach      Sach    @relation(fields: [maSach], references: [maSach], onUpdate: NoAction, onDelete: Cascade, map: "FK_STL_SACH")
+  theLoai   TheLoai @relation(fields: [maTheLoai], references: [maTheLoai], onUpdate: NoAction, map: "FK_STL_THELOAI")
+
+  @@id([maSach, maTheLoai], map: "PK_SACH_THELOAI")
+  @@index([maTheLoai])
+  @@map("SACH_THELOAI")
 }
 
 model PhieuMuon {
@@ -79,16 +113,16 @@ model PhieuMuon {
 }
 
 model Sach {
-  maSach     String     @id(map: "PK_SACH") @map("MASACH") @db.Char(4)
-  tenSach    String     @map("TENSACH") @db.NVarChar(100)
-  maTheLoai  String     @map("MATL") @db.Char(4)
-  maTacGia   String     @map("MATG") @db.Char(4)
-  nhaXuatBan String     @map("NXB") @db.NVarChar(50)
-  namXuatBan Int        @map("NAMXB")
-  gia        Decimal    @map("GIA") @db.Decimal(12, 0)
+  maSach     String        @id(map: "PK_SACH") @map("MASACH") @db.Char(4)
+  tenSach    String        @map("TENSACH") @db.NVarChar(100)
+  maTacGia   String        @map("MATG") @db.Char(4)
+  maNxb      Int           @map("MANXB")
+  nhaXuatBan NhaXuatBan    @relation(fields: [maNxb], references: [maNxb], onUpdate: NoAction, map: "FK_SACH_NXB")
+  namXuatBan Int           @map("NAMXB")
+  gia        Decimal       @map("GIA") @db.Decimal(12, 0)
   cuonSach   CuonSach[]
-  tacGia     TacGia     @relation(fields: [maTacGia], references: [maTacGia], onUpdate: NoAction, map: "FK_SACH_TACGIA")
-  theLoai    TheLoai    @relation(fields: [maTheLoai], references: [maTheLoai], onUpdate: NoAction, map: "FK_SACH_THELOAI")
+  tacGia     TacGia        @relation(fields: [maTacGia], references: [maTacGia], onUpdate: NoAction, map: "FK_SACH_TACGIA")
+  theLoai    SachTheLoai[]
 
   @@map("SACH")
 }
@@ -102,9 +136,9 @@ model TacGia {
 }
 
 model TheLoai {
-  maTheLoai  String @id(map: "PK_THELOAI") @map("MATL") @db.Char(4)
-  tenTheLoai String @unique(map: "UQ_THELOAI_TENTL") @map("TENTL") @db.NVarChar(50)
-  sach       Sach[]
+  maTheLoai  String        @id(map: "PK_THELOAI") @map("MATL") @db.Char(4)
+  tenTheLoai String        @unique(map: "UQ_THELOAI_TENTL") @map("TENTL") @db.NVarChar(50)
+  sach       SachTheLoai[]
 
   @@map("THELOAI")
 }
