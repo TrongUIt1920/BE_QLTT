@@ -43,16 +43,6 @@ model DocGia {
   @@map("DOCGIA")
 }
 
-model LichTruc {
-  maNhanVien String   @map("MANV") @db.Char(4)
-  ngayTruc   DateTime @map("NGTRUC") @db.Date
-  ca         String   @map("CA") @db.NVarChar(5)
-  nhanVien   NhanVien @relation(fields: [maNhanVien], references: [maNhanVien], onUpdate: NoAction, map: "FK_LICHTRUC_NHANVIEN")
-
-  @@id([maNhanVien, ngayTruc, ca], map: "PK_LICHTRUC")
-  @@map("LICHTRUC")
-}
-
 model NhanVien {
   maNhanVien  String         @id(map: "PK_NHANVIEN") @map("MANV") @db.Char(4)
   hoTen       String         @map("HOTEN") @db.NVarChar(50)
@@ -61,23 +51,10 @@ model NhanVien {
   ngayVaoLam  DateTime       @map("NGVL") @db.Date
   tenDangNhap String         @unique(map: "UQ_NHANVIEN_TENDANGNHAP") @map("TENDANGNHAP") @db.NVarChar(50)
   matKhau     String?        @map("MATKHAU") @db.VarChar(200)
-  role        String         @default("NHANVIEN") @map("ROLE") @db.VarChar(10)
-  sessions    StaffSession[]
-  lichTruc    LichTruc[]
+  role        String         @default("STAFF") @map("ROLE") @db.VarChar(10)
   phieuMuon   PhieuMuon[]
 
   @@map("NHANVIEN")
-}
-
-model StaffSession {
-  tokenHash String   @id @db.Char(64)
-  staffId   String   @db.Char(4)
-  expiresAt DateTime @db.DateTime2
-  staff     NhanVien @relation(fields: [staffId], references: [maNhanVien], onDelete: Cascade)
-
-  @@index([staffId])
-  @@index([expiresAt])
-  @@map("staff_sessions")
 }
 
 model NhaXuatBan {
@@ -141,32 +118,4 @@ model TheLoai {
   sach       SachTheLoai[]
 
   @@map("THELOAI")
-}
-
-model User {
-  id          String   @id @default(dbgenerated("newid()")) @db.UniqueIdentifier
-  issuer      String   @db.NVarChar(340)
-  subject     String   @db.NVarChar(510)
-  displayName String?  @db.NVarChar(100)
-  createdAt   DateTime @default(dbgenerated("getutcdate()")) @db.DateTime2
-  tasks       Task[]
-
-  @@unique([issuer, subject])
-  @@map("users")
-}
-
-model Task {
-  id          String   @id @default(dbgenerated("newid()")) @db.UniqueIdentifier
-  ownerId     String   @db.UniqueIdentifier
-  title       String   @db.NVarChar(400)
-  description String?  @db.NVarChar(Max)
-  status      String   @default("TODO") @db.NVarChar(12)
-  version     Int      @default(1)
-  createdAt   DateTime @default(dbgenerated("getutcdate()")) @db.DateTime2
-  updatedAt   DateTime @default(dbgenerated("getutcdate()")) @updatedAt @db.DateTime2
-  owner       User     @relation(fields: [ownerId], references: [id], onDelete: NoAction)
-
-  @@index([ownerId, createdAt(sort: Desc), id(sort: Desc)])
-  @@index([ownerId, status, createdAt(sort: Desc), id(sort: Desc)])
-  @@map("tasks")
 }

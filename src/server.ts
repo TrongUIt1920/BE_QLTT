@@ -1,10 +1,6 @@
 import { parseEnv } from './config/env.js';
 import { buildApp } from './app.js';
 import { createDatabase } from './platform/db/client.js';
-import { createRepositories, createUnitOfWork } from './platform/db/unit-of-work.js';
-import { createTaskService } from './modules/tasks/index.js';
-import { createUserService } from './modules/users/index.js';
-import { createJwtAuthenticator } from './platform/http/auth.js';
 import { createShutdown } from './platform/shutdown.js';
 
 async function main() {
@@ -13,15 +9,11 @@ async function main() {
   let app: Awaited<ReturnType<typeof buildApp>> | undefined;
   try {
     await database.probe();
-    const repos = createRepositories(database.client);
     const health = { ready: true };
     app = await buildApp({
       config,
       database,
       health,
-      auth: createJwtAuthenticator(config),
-      users: createUserService(repos.users),
-      tasks: createTaskService(repos.tasks, createUnitOfWork(database.client)),
     });
     const shutdown = createShutdown(app, health, config.shutdownGraceMs, () => process.exit(1));
     const stop = (reason: string, failed = false) => {

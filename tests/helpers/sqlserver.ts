@@ -13,20 +13,8 @@ export interface TestSqlServer {
 }
 
 export async function startSqlServer(): Promise<TestSqlServer> {
-  const supplied = process.env.TEST_DATABASE_URL;
-  if (supplied) {
-    const parsed = parseSqlServerUrl(supplied);
-    if (
-      !parsed ||
-      !/^[A-Za-z0-9_]+_test$/.test(parsed.database) ||
-      process.env.ALLOW_TEST_DATABASE_RESET !== 'true'
-    )
-      throw new Error(
-        'External integration DB must end in _test and set ALLOW_TEST_DATABASE_RESET=true.',
-      );
-    return { url: supplied, stop: async () => {} };
-  }
-
+  if (process.env.TEST_DATABASE_URL)
+    throw new Error('IE103 tests require a fresh Docker container.');
   const name = `backend-test-${randomUUID()}`;
   const password = `SqlTest_${randomUUID()}!`;
   await exec(
@@ -89,5 +77,11 @@ export function prisma(url: string, ...args: string[]) {
   return exec(process.execPath, ['node_modules/prisma/build/index.js', ...args], {
     env: { ...process.env, ...validEnv, DATABASE_URL: url },
     timeout: 60000,
+  }).catch((error: { stderr?: string; stdout?: string }) => {
+    const message = (error.stderr || error.stdout || 'Prisma command failed').replace(
+      /password=[^;\s]+/gi,
+      'password=[redacted]',
+    );
+    throw new Error(message);
   });
 }

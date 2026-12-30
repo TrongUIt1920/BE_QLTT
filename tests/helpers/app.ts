@@ -5,13 +5,17 @@ import { createMemoryStore } from './memory-store.js';
 import { testConfig } from './config.js';
 import { testAuthenticator } from './auth.js';
 
-export async function createTestApp(overrides: Partial<AppDependencies> = {}) {
+export async function createTestApp(
+  overrides: Partial<AppDependencies> & Partial<AppDependencies['examples']> = {},
+) {
   const store = createMemoryStore();
   const app = await buildApp({
     config: testConfig(),
-    auth: testAuthenticator(),
-    tasks: createTaskService(store.tasks, store.unitOfWork),
-    users: createUserService(store.users),
+    examples: {
+      auth: overrides.auth ?? testAuthenticator(),
+      tasks: overrides.tasks ?? createTaskService(store.tasks, store.unitOfWork),
+      users: createUserService(store.users),
+    },
     database: { probe: async () => {}, close: async () => {} },
     ...overrides,
   });

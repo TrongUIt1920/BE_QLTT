@@ -1,8 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { buildApp } from '../src/app.js';
 import { parseEnv } from '../src/config/env.js';
-import { createTaskService } from '../src/modules/tasks/index.js';
-import { createUserService } from '../src/modules/users/index.js';
 import { format, resolveConfig } from 'prettier';
 
 const unavailable = async (): Promise<never> => {
@@ -19,19 +17,7 @@ const app = await buildApp({
     AUTH_JWKS_URL: 'https://identity.example.com/jwks',
     CORS_ALLOWED_ORIGINS: 'https://app.example.com',
   }),
-  auth: { authenticate: unavailable },
   database: { probe: unavailable, close: async () => {} },
-  users: createUserService({ resolveIdentity: unavailable, findById: unavailable }),
-  tasks: createTaskService(
-    {
-      createOwned: unavailable,
-      findOwned: unavailable,
-      listOwned: unavailable,
-      updateOwned: unavailable,
-      deleteOwned: unavailable,
-    },
-    { run: unavailable },
-  ),
 });
 try {
   const output = await format(JSON.stringify(app.swagger()), {

@@ -1,5 +1,5 @@
-import {openApiDocument} from './platform/http/openapi.js';
-import type {OpenAPIV3} from 'openapi-types';
+import { openApiDocument } from './platform/http/openapi.js';
+import type { OpenAPIV3 } from 'openapi-types';
 import { registerLibrary } from './modules/library/index.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 import { randomUUID } from 'node:crypto';
@@ -24,9 +24,7 @@ declare module 'fastify' {
 }
 export interface AppDependencies {
   config: Config;
-  auth: Authenticator;
-  users: UserService;
-  tasks: TaskService;
+  examples?: { auth: Authenticator; users: UserService; tasks: TaskService };
   database: {
     client?: PrismaClient;
     probe(): Promise<void>;
@@ -101,16 +99,26 @@ export async function buildApp(deps: AppDependencies) {
     // Must be registered before routes, including when the development UI is disabled.
     // https://github.com/fastify/fastify-swagger#usage
     await app.register(swagger, {
-      transformObject: input=>openApiDocument(input.openapi as OpenAPIV3.Document),
+      transformObject: (input) =>
+        'openapiObject' in input
+          ? openApiDocument(input.openapiObject as OpenAPIV3.Document)
+          : input.swaggerObject,
       openapi: {
         openapi: '3.0.3',
         info: {
           title: 'IE103 · Quản lý thư viện',
           version: '1.0.0',
-          description: 'Thư viện dùng libraryToken từ /api/v1/auth/login. API mẫu Users và Tasks dùng JWT riêng.',
+          description: 'Thư viện dùng libraryToken từ /api/v1/auth/login.',
         },
         components: {
-          securitySchemes: { libraryToken:{type:'http',scheme:'bearer',description:'accessToken từ POST /api/v1/auth/login'},bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+          securitySchemes: {
+            ...(deps.examples ? { bearerAuth: { type: 'http' as const, scheme: 'bearer' } } : {}),
+            libraryToken: {
+              type: 'http',
+              scheme: 'bearer',
+              description: 'accessToken từ POST /api/v1/auth/login',
+            },
+          },
         },
       },
     });
@@ -118,19 +126,23 @@ export async function buildApp(deps: AppDependencies) {
     registerMetrics(app, config, deps.database.poolStats);
     if (config.docsEnabled)
       app.get('/documentation/json', { schema: { hide: true } }, async () => app.swagger());
-    await app.register(async (api)=>registerLibrary(api,deps.database.client),{prefix:'/api/v1'});
-    await app.register(
-      async (api) => {
-        api.addHook('onRequest', async (request) => {
-          const identity = await deps.auth.authenticate(request.headers.authorization);
-          const user = await deps.users.resolveIdentity(identity);
-          request.principal = { userId: user.id };
-        });
-        registerUserRoutes(api, deps.users);
-        registerTaskRoutes(api, deps.tasks);
-      },
-      { prefix: '/api/v1' },
-    );
+    await app.register(async (api) => registerLibrary(api, deps.database.client, config), {
+      prefix: '/api/v1',
+    });
+    const examples = deps.examples;
+    if (config.environment === 'test' && examples)
+      await app.register(
+        async (api) => {
+          api.addHook('onRequest', async (request) => {
+            const identity = await examples.auth.authenticate(request.headers.authorization);
+            const user = await examples.users.resolveIdentity(identity);
+            request.principal = { userId: user.id };
+          });
+          registerUserRoutes(api, examples.users);
+          registerTaskRoutes(api, examples.tasks);
+        },
+        { prefix: '/api/v1' },
+      );
     await app.ready();
     return app;
   } catch (error) {

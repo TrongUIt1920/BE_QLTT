@@ -20,9 +20,11 @@ describe('generated OpenAPI contract', () => {
           expect(ids.has(operation.operationId!)).toBe(false);
           ids.add(operation.operationId!);
           if (path.startsWith('/api/')) {
-            const publicRoute=path.startsWith('/api/v1/catalog')||path==='/api/v1/auth/login';
-            const sample=path.startsWith('/api/v1/tasks')||path==='/api/v1/users/me';
-            expect(operation.security??[]).toEqual(publicRoute?[]:sample?[{ bearerAuth: [] }]:[{libraryToken:[]}]);
+            const publicRoute = path.startsWith('/api/v1/catalog') || path === '/api/v1/auth/login';
+            const sample = path.startsWith('/api/v1/tasks') || path === '/api/v1/users/me';
+            expect(operation.security ?? []).toEqual(
+              publicRoute ? [] : sample ? [{ bearerAuth: [] }] : [{ libraryToken: [] }],
+            );
             const problem = operation.responses['401'];
             expect(
               problem && 'content' in problem
@@ -32,7 +34,18 @@ describe('generated OpenAPI contract', () => {
           }
         }
       }
-      expect([...ids]).toEqual(expect.arrayContaining(['login','session','logout','catalog','createBook','updateCopy','deleteGenre','createTask']));
+      expect([...ids]).toEqual(
+        expect.arrayContaining([
+          'login',
+          'session',
+          'logout',
+          'catalog',
+          'createBook',
+          'updateCopy',
+          'deleteGenre',
+          'createTask',
+        ]),
+      );
     } finally {
       await app.close();
     }

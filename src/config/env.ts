@@ -87,8 +87,9 @@ export function parseEnv(env: Record<string, string | undefined> = process.env):
   if (proxy === 'true' || proxy === '*') invalid.add('TRUST_PROXY');
   const database = parseSqlServerUrl(required('DATABASE_URL'), production);
   if (!database) invalid.add('DATABASE_URL');
-  // Together with subject this must fit SQL Server's 1700-byte unique index.
-  const authIssuer = url('AUTH_ISSUER', production ? ['https:'] : ['https:', 'http:']);
+  // Only the isolated example tests use OIDC. Validate all fields if configured.
+  const oidc = ['AUTH_ISSUER', 'AUTH_AUDIENCE', 'AUTH_JWKS_URL'].some((k) => env[k] !== undefined);
+  const authIssuer = oidc ? url('AUTH_ISSUER', production ? ['https:'] : ['https:', 'http:']) : '';
   if (authIssuer.length > 340) invalid.add('AUTH_ISSUER');
   const config = {
     environment: environment as Config['environment'],
@@ -101,8 +102,8 @@ export function parseEnv(env: Record<string, string | undefined> = process.env):
     dbConnectTimeoutMs: integer('DB_CONNECT_TIMEOUT_MS', 3000, 100, 30000),
     dbStatementTimeoutMs: integer('DB_STATEMENT_TIMEOUT_MS', 5000, 100, 60000),
     authIssuer,
-    authAudience: required('AUTH_AUDIENCE'),
-    authJwksUrl: url('AUTH_JWKS_URL', production ? ['https:'] : ['https:', 'http:']),
+    authAudience: oidc ? required('AUTH_AUDIENCE') : '',
+    authJwksUrl: oidc ? url('AUTH_JWKS_URL', production ? ['https:'] : ['https:', 'http:']) : '',
     corsOrigins,
     trustProxy: proxy ? proxy.split(',').map((value) => value.trim()) : false,
     bodyLimitBytes: integer('BODY_LIMIT_BYTES', 1048576, 1024, 10485760),

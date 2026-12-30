@@ -12,7 +12,7 @@ await Promise.all(
   Array.from({ length: 5 }, async () => {
     while (next++ < requests) {
       const before = performance.now();
-      const result: Response = await fetch(`${base}/api/v1/tasks?limit=20`, {
+      const result: Response = await fetch(`${base}/api/v1/books?pageSize=20`, {
         headers: { authorization: `Bearer ${token}` },
         signal: AbortSignal.timeout(10000),
       });

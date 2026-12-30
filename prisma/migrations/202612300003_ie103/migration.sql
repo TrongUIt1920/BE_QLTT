@@ -1,0 +1,45 @@
+-- Destructive upgrade. Review and archive all four tables before deployment.
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+DROP TABLE dbo.tasks;
+DROP TABLE dbo.users;
+DROP TABLE dbo.staff_sessions;
+DROP TABLE dbo.LICHTRUC;
+ALTER TABLE dbo.NHANVIEN DROP CONSTRAINT CK_NHANVIEN_ROLE, NHANVIEN_ROLE_df;
+UPDATE dbo.NHANVIEN SET [ROLE]='STAFF' WHERE [ROLE]='NHANVIEN';
+ALTER TABLE dbo.NHANVIEN ADD CONSTRAINT NHANVIEN_ROLE_df DEFAULT 'STAFF' FOR [ROLE];
+ALTER TABLE dbo.NHANVIEN ADD CONSTRAINT CK_NHANVIEN_ROLE CHECK ([ROLE] IN ('ADMIN','STAFF'));
+ALTER TABLE dbo.PHIEUMUON DROP CONSTRAINT CK_PHIEUMUON_NGHENTRA;
+ALTER TABLE dbo.PHIEUMUON ADD CONSTRAINT CK_PHIEUMUON_NGHENTRA CHECK (NGHENTRA >= NGMUON);
+EXEC(N'ALTER PROCEDURE dbo.SearchBooks
+    @q NVARCHAR(100)=N'''', @genre CHAR(4)=NULL, @author CHAR(4)=NULL, @id CHAR(4)=NULL,
+    @available BIT=NULL, @offset INT=0, @take INT=100, @publisher INT=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT b.MASACH AS id,b.TENSACH AS title,b.MATG AS authorId,a.TENTG AS author,
+        n.MANXB AS publisherId,n.TENNXB AS publisher,b.NAMXB AS [year],CONVERT(float,b.GIA) AS price,
+        (SELECT s.MATL AS id,g.TENTL AS name FROM dbo.SACH_THELOAI s JOIN dbo.THELOAI g ON g.MATL=s.MATL
+            WHERE s.MASACH=b.MASACH ORDER BY s.MATL FOR JSON PATH) AS genreJson,
+        (SELECT COUNT(*) FROM dbo.CUONSACH c WHERE c.MASACH=b.MASACH) AS total,
+        v.qty AS available,COUNT(*) OVER() AS matches
+    FROM dbo.SACH b JOIN dbo.TACGIA a ON b.MATG=a.MATG JOIN dbo.NXB n ON b.MANXB=n.MANXB
+    CROSS APPLY (SELECT dbo.fn_Available(b.MASACH) AS qty) v
+    WHERE (@publisher IS NULL OR b.MANXB=@publisher) AND (@id IS NULL OR b.MASACH=@id) AND (@author IS NULL OR b.MATG=@author)
+      AND (@genre IS NULL OR EXISTS (SELECT 1 FROM dbo.SACH_THELOAI g WHERE g.MASACH=b.MASACH AND g.MATL=@genre))
+      AND (@available IS NULL OR (@available=1 AND v.qty>0) OR (@available=0 AND v.qty=0))
+      AND (@q=N'''' OR CHARINDEX(REPLACE(LOWER(@q),N''đ'',''d''),REPLACE(LOWER(CONCAT(b.MASACH,'' '',b.TENSACH,'' '',a.TENTG)),N''đ'',''d'') COLLATE Latin1_General_100_CI_AI)>0)
+    ORDER BY b.MASACH OFFSET @offset ROWS FETCH NEXT @take ROWS ONLY;
+END');
+
+EXEC(N'ALTER PROCEDURE dbo.OverdueBooks @day DATE AS
+BEGIN
+    SET NOCOUNT ON;
+    SELECT p.MAPM AS loanId,p.MADG AS readerId,r.HOTEN AS reader,d.MACUON AS copyId,b.TENSACH AS title,
+        CONVERT(CHAR(10),p.NGMUON,23) AS borrowed, CONVERT(CHAR(10),p.NGHENTRA,23) AS due,dbo.fn_DaysLate(p.NGHENTRA,@day) AS lateDays
+    FROM dbo.PHIEUMUON p JOIN dbo.DOCGIA r ON r.MADG=p.MADG JOIN dbo.CTPHIEUMUON d ON d.MAPM=p.MAPM
+        JOIN dbo.CUONSACH c ON d.MACUON=c.MACUON JOIN dbo.SACH b ON b.MASACH=c.MASACH
+    WHERE d.NGTRA IS NULL AND p.NGHENTRA<@day ORDER BY p.NGHENTRA,p.MAPM,d.MACUON;
+END');
+
+COMMIT TRANSACTION;

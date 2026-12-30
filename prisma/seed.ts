@@ -12,30 +12,18 @@ try {
   const library = await readFile(new URL('./library-seed.sql', import.meta.url), 'utf8');
   await db.client.$transaction([db.client.$executeRawUnsafe(library)]);
   // Explicit local credentials only. Re-seeding must not reset an issued account.
-  for(const [id,username,role,password] of [
-    ['NV01','admin','ADMIN',process.env.LIBRARY_ADMIN_PASSWORD],
-    ['NV02','nhanvien','NHANVIEN',process.env.LIBRARY_STAFF_PASSWORD],
+  for (const [id, username, role, password] of [
+    ['NV01', 'admin', 'ADMIN', process.env.LIBRARY_ADMIN_PASSWORD],
+    ['NV02', 'nhanvien', 'STAFF', process.env.LIBRARY_STAFF_PASSWORD],
   ] as const) {
-    if(!password)continue;
-    if(password.length<8||password.length>128)throw new Error('Invalid seed password length.');
-    await db.client.nhanVien.updateMany({where:{maNhanVien:id,matKhau:null,tenDangNhap:{in:[id.toLowerCase(),username]}},
-      data:{tenDangNhap:username,role,matKhau:await hashPassword(password)}});
+    if (!password) continue;
+    if (password.length < 8 || password.length > 128)
+      throw new Error('Invalid seed password length.');
+    await db.client.nhanVien.updateMany({
+      where: { maNhanVien: id, matKhau: null, tenDangNhap: { in: [id.toLowerCase(), username] } },
+      data: { tenDangNhap: username, role, matKhau: await hashPassword(password) },
+    });
   }
-  const user = await db.client.user.upsert({
-    where: { issuer_subject: { issuer: config.authIssuer, subject: 'demo-user' } },
-    create: { issuer: config.authIssuer, subject: 'demo-user', displayName: 'Demo User' },
-    update: {},
-  });
-  // Stable demo ID makes repeated explicit seed calls idempotent.
-  await db.client.task.upsert({
-    where: { id: '00000000-0000-4000-8000-000000000001' },
-    create: {
-      id: '00000000-0000-4000-8000-000000000001',
-      ownerId: user.id,
-      title: 'Explore the boilerplate',
-    },
-    update: {},
-  });
   console.log('Development seed completed.');
 } finally {
   await db.close();

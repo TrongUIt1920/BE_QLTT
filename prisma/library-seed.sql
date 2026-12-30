@@ -12,8 +12,6 @@ IF NOT EXISTS (
     UNION ALL
     SELECT 1 FROM [dbo].NHANVIEN
     UNION ALL
-    SELECT 1 FROM [dbo].LICHTRUC
-    UNION ALL
     SELECT 1 FROM [dbo].PHIEUMUON
     UNION ALL
     SELECT 1 FROM [dbo].CTPHIEUMUON
@@ -108,36 +106,15 @@ INSERT INTO [dbo].DOCGIA (MADG, HOTEN, GIOITINH, NGSINH, DCHI, SODT, NGDK) VALUE
 
 INSERT INTO [dbo].NHANVIEN (MANV, HOTEN, GIOITINH, SODT, NGVL, TENDANGNHAP, [ROLE]) VALUES
 ('NV01', N'Nguyễn Thị Lan',     N'Nữ',  '0910000001', '2020-03-01', 'admin', 'ADMIN'),
-('NV02', N'Trần Văn Hùng',      N'Nam', '0910000002', '2021-06-15', 'nhanvien', 'NHANVIEN'),
-('NV03', N'Lê Hoàng Phúc',      N'Nam', '0910000003', '2022-01-10', 'nv03', 'NHANVIEN'),
-('NV04', N'Đinh Thị Hoa',       N'Nữ',  '0910000004', '2022-09-05', 'nv04', 'NHANVIEN'),
-('NV05', N'Vũ Quốc Việt',       N'Nam', '0910000005', '2023-02-20', 'nv05', 'NHANVIEN'),
-('NV06', N'Tạ Kim Ngân',        N'Nữ',  '0910000006', '2023-08-01', 'nv06', 'NHANVIEN'),
-('NV07', N'Hồ Tấn Tài',         N'Nam', '0910000007', '2024-04-12', 'nv07', 'NHANVIEN'),
-('NV08', N'Dương Mỹ Duyên',     N'Nữ',  '0910000008', '2025-01-06', 'nv08', 'NHANVIEN'),
-('NV09', N'Châu Minh Nhật',     N'Nam', '0910000009', '2025-10-13', 'nv09', 'NHANVIEN'),
-('NV10', N'Lâm Tuyết Nhi',      N'Nữ',  '0910000010', '2026-12-01', 'nv10', 'NHANVIEN');
-
--- Có ca 2 người trực (sáng 21/12), có người trực 2 ca trong ngày (NV02 ngày 26/12)
-INSERT INTO [dbo].LICHTRUC (MANV, NGTRUC, CA) VALUES
-('NV01', '2026-12-21', N'Sáng'),
-('NV03', '2026-12-21', N'Sáng'),
-('NV04', '2026-12-21', N'Chiều'),
-('NV05', '2026-12-21', N'Tối'),
-('NV06', '2026-12-22', N'Sáng'),
-('NV07', '2026-12-22', N'Chiều'),
-('NV08', '2026-12-22', N'Tối'),
-('NV09', '2026-12-23', N'Sáng'),
-('NV10', '2026-12-23', N'Chiều'),
-('NV01', '2026-12-24', N'Sáng'),
-('NV03', '2026-12-24', N'Chiều'),
-('NV04', '2026-12-25', N'Sáng'),
-('NV05', '2026-12-25', N'Chiều'),
-('NV02', '2026-12-26', N'Sáng'),
-('NV02', '2026-12-26', N'Chiều'),
-('NV06', '2026-12-26', N'Tối'),
-('NV07', '2026-12-27', N'Sáng'),
-('NV10', '2026-12-27', N'Chiều');
+('NV02', N'Trần Văn Hùng',      N'Nam', '0910000002', '2021-06-15', 'nhanvien', 'STAFF'),
+('NV03', N'Lê Hoàng Phúc',      N'Nam', '0910000003', '2022-01-10', 'nv03', 'STAFF'),
+('NV04', N'Đinh Thị Hoa',       N'Nữ',  '0910000004', '2022-09-05', 'nv04', 'STAFF'),
+('NV05', N'Vũ Quốc Việt',       N'Nam', '0910000005', '2023-02-20', 'nv05', 'STAFF'),
+('NV06', N'Tạ Kim Ngân',        N'Nữ',  '0910000006', '2023-08-01', 'nv06', 'STAFF'),
+('NV07', N'Hồ Tấn Tài',         N'Nam', '0910000007', '2024-04-12', 'nv07', 'STAFF'),
+('NV08', N'Dương Mỹ Duyên',     N'Nữ',  '0910000008', '2025-01-06', 'nv08', 'STAFF'),
+('NV09', N'Châu Minh Nhật',     N'Nam', '0910000009', '2025-10-13', 'nv09', 'STAFF'),
+('NV10', N'Lâm Tuyết Nhi',      N'Nữ',  '0910000010', '2026-12-01', 'nv10', 'STAFF');
 
 -- Thời hạn mượn: 14 ngày
 INSERT INTO [dbo].PHIEUMUON (MAPM, MADG, MANV, NGMUON, NGHENTRA) VALUES
